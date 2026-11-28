@@ -1,25 +1,25 @@
 # Trepart API
 
-Android-app för gruppsamtal med flera AI-deltagare via OpenRouter och Venice. Appen anropar leverantörerna direkt från telefonen, utan lokal server.
+An Android app for group conversations with multiple AI participants through OpenRouter and Venice. The app connects to providers directly from your phone, with no local server required.
 
-- 1–8 AI-deltagare med egna modeller, namn och roller.
-- Gemensam samtalshistorik och valbar svarsordning.
-- Text- och Markdown-bilagor samt import via Androids delningsmeny.
-- API-nycklar lagras krypterade med Android Keystore.
-- Mörkt och ljust tema.
+- 1–8 AI participants, each with their own model, name, and role.
+- Shared conversation history and a configurable response order.
+- Text and Markdown attachments, with imports through Android's share menu.
+- API keys stored encrypted using Android Keystore.
+- Dark and light themes.
 
-## Bygga
+## Build
 
-Java och Android SDK krävs. Ange `ANDROID_JAR` och `BUILD_TOOLS_DIR` om SDK:t inte finns på sökvägarna i byggskriptet.
+Java and the Android SDK are required. Set `ANDROID_JAR` and `BUILD_TOOLS_DIR` if your SDK is not installed at one of the paths used by the build script.
 
 ```bash
 cd android
 ./build.sh
 ```
 
-APK skapas i `android/out/Trepart-API.apk`. Ange egna API-nycklar i appen. Byggfiler och signeringsnycklar ingår inte i repot. Behåll signeringsnyckeln lokalt för framtida appuppdateringar.
+The APK is generated at `android/out/Trepart-API.apk`. Enter your own API keys in the app. Build outputs and signing keys are excluded from this repository. Keep your signing key locally so you can install future updates to the same app.
 
-## Tester
+## Tests
 
 ```bash
 cd android
@@ -27,6 +27,6 @@ cd android
 ./tests/providers.sh
 ```
 
-Leverantörstesterna använder simulerade svar och gör inga betalda AI-anrop. Testskriptet hämtar vid behov biblioteket org.json från Maven Central.
+Provider tests use simulated responses and make no paid AI calls. The test script downloads the org.json library from Maven Central if needed.
 
-Se [Android-dokumentationen](android/README.md) för funktioner, begränsningar och verifieringshistorik.
+See the [Android documentation (in Swedish)](android/README.md) for detailed features, limitations, and verification history.
