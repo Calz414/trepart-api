@@ -10,7 +10,7 @@ An Android app for group conversations with multiple AI participants through Ope
 
 ## Build
 
-Java and the Android SDK are required. Set `ANDROID_JAR` and `BUILD_TOOLS_DIR` if your SDK is not installed at one of the paths used by the build script.
+Java and the Android SDK are required. The build script checks `ANDROID_SDK_ROOT` / `ANDROID_HOME` (defaulting to `$HOME/Android/Sdk`), or you can set `ANDROID_JAR` and `BUILD_TOOLS_DIR` explicitly.
 
 ```bash
 cd android

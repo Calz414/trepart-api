@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-sdk=${TREPART_SDK:-$HOME/.hermes/cache/scratch/pixel-recipe-sdk}
-a=${ANDROID_JAR:-$sdk/android-35/android.jar}
-t=${BUILD_TOOLS_DIR:-$sdk/android-15}
-if [[ ! -f "$a" && -f "$HOME/Work/ai-travel-sidekick/.android-sdk/platforms/android-36/android.jar" ]]; then
- a="$HOME/Work/ai-travel-sidekick/.android-sdk/platforms/android-36/android.jar"
- t="$HOME/Work/ai-travel-sidekick/.android-sdk/build-tools/36.0.0"
+
+sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
+a=${ANDROID_JAR:-}
+t=${BUILD_TOOLS_DIR:-}
+
+if [[ -z "$a" && -d "$sdk/platforms" ]]; then
+ a=$(find "$sdk/platforms" -maxdepth 2 -name android.jar | sort -V | tail -n 1 || true)
 fi
+if [[ -z "$t" && -d "$sdk/build-tools" ]]; then
+ t=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1 || true)
+fi
+if [[ -z "$a" || ! -f "$a" || -z "$t" || ! -x "$t/aapt2" ]]; then
+ echo "Android SDK not found. Set ANDROID_SDK_ROOT (or ANDROID_JAR and BUILD_TOOLS_DIR)." >&2
+ exit 1
+fi
+
 mkdir -p out
 build_dir=$(mktemp -d "out/build.XXXXXX")
+trap 'rm -rf "$build_dir"' EXIT
 mkdir -p "$build_dir/classes" "$build_dir/dex" "$build_dir/generated"
 "$t/aapt2" compile --dir res -o "$build_dir/resources.zip"
 "$t/aapt2" link -I "$a" --manifest AndroidManifest.xml --java "$build_dir/generated" -o out/base.apk "$build_dir/resources.zip"

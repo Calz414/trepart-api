@@ -1,8 +1,8 @@
 # Trepart API
 
-## OpenRouter och Venice · serverfritt läge (0.7)
+## OpenRouter och Venice · serverfritt läge (0.8)
 
-Appen öppnar nu en fristående textchatt som anropar vald leverantör direkt från telefonen. Ingen datorserver behövs. Serverversionen ligger separat i `/home/calz/Projects/trepart-chat/android` som Trepart Lokal. API-appen innehåller inget datorläge.
+Appen öppnar en fristående textchatt som anropar vald leverantör direkt från telefonen. Ingen datorserver behövs. API-appen innehåller inget datorläge.
 
 1. **⋯ → OpenRouter eller Venice → Lägg till API-nyckel**. Nyckeln krypteras med AES-GCM och en icke-exporterbar nyckel i Android Keystore. Android-backup är avstängd för appen. Nyckeln finns inte i APK:n eller samtalshistoriken.
 2. Modellistan hämtas från OpenRouters autentiserade `GET /api/v1/models/user`. Returnerade textmodeller som stöder chat/completions visas, sökbara på namn och modell-ID, med listpris för input/output. Kontots leverantörsinställningar, integritetsinställningar och guardrails påverkar listan. Listan garanterar inte saldo eller tillgänglig kapacitet för ett visst anrop. Uppdatera den under **⋯**.
@@ -16,7 +16,7 @@ Appen öppnar nu en fristående textchatt som anropar vald leverantör direkt fr
 
 Samtal, deltagare och modellkatalog sparas i appens privata lagring. OpenRouter-historiken är separat från datorlägets serverhistorik. Text skickas till OpenRouter och den valda leverantören. Direktläget har **textchatt samt Markdown- och textbilagor**. PDF, Word, bilder och datorlägets särskilda domarfunktion ingår inte. En sammanfattare kan väljas som vanlig deltagare.
 
-Bygg: `./build.sh`. APK: `out/Trepart-API.apk`. Samma paket-ID och signeringsnyckel används vid uppdatering. `ANDROID_JAR` och `BUILD_TOOLS_DIR` kan peka på ett installerat Android SDK. Lokalt används de befintliga SDK-verktygen i `Work/ai-travel-sidekick/.android-sdk` om det äldre SDK:t saknas; ingen annan apps källkod används.
+Bygg: `./build.sh`. APK: `out/Trepart-API.apk`. Samma paket-ID och signeringsnyckel används vid uppdatering. Ange `ANDROID_SDK_ROOT` (eller `ANDROID_JAR` och `BUILD_TOOLS_DIR`) för att peka på ett installerat Android SDK.
 
 Verifiering: `tests/run.sh` kontrollerar talaridentitet, roller, kronologi, kontext för nästa deltagare, gränser och bevarande av sparad historik (13 kontroller). APK byggd, signaturverifierad och installerad på Pixel 10 Pro den 28 november 2026. Startvy, deltagarlista med fem AI-platser och inställningsmeny verifierade via Androids UI-hierarki. Riktigt OpenRouter-anrop kräver användarens nyckel och är ännu inte verifierat. Tidigare kombinerade APK:er finns i serverprojektets `android/backups/`.
 
@@ -65,7 +65,7 @@ Aktiviteten använder `singleTask` och hanterar nya delningar med `onNewIntent`.
 
 Verifiering: 91 kontroller passerar, inklusive sju nya fall för inklistrad/delad text, namn, storleksgräns och kombinerade dokument. APK 0.6 byggd, signerad och installerad på Pixel 10 Pro. Knapparna Klistra in text, Välj fil, Fråga alla och separat frågefält verifierades på enheten. Ett ACTION_SEND med ofarlig testtext nådde mottagningsdialogen i den redan öppna aktiviteten. Telefonen låstes innan hela kort-/importflödet kunde verifieras. Inga betalda modellanrop användes.
 
-Efter upplåsning verifierades dokumentkortet och korrekt förhandsvisning av ACTION_SEND-testtexten på Pixel 10 Pro. Utkastet överlevde Home → force-stop → omstart av appen. Testkortet togs bort med Ta bort. Inklistringsformulärets namn-/textfält och importknapp verifierades; därefter syntes även ett separat inklistrat dokument i användarens chatt, vilket lämnades kvar. Inga frågor skickades till AI-modellerna under UI-testet.
+Efter upplåsning verifierades dokumentkortet och korrekt förhandsvisning av ACTION_SEND-testtexten. Utkastet överlevde Home → force-stop → omstart av appen. Testkortet togs bort med Ta bort och inklistringsformulärets namn-/textfält samt importknapp verifierades. Inga frågor skickades till AI-modellerna under UI-testet.
 
 ## Första start och utseende (0.7)
 

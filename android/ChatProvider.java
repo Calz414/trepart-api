@@ -29,7 +29,12 @@ final class ChatProvider {
             if(pricing!=null){JSONObject in=pricing.optJSONObject("input"),out=pricing.optJSONObject("output");
                 if(in!=null&&out!=null&&in.has("usd")&&out.has("usd"))m.put("pricing",new JSONObject().put("prompt",in.getDouble("usd")/1000000).put("completion",out.getDouble("usd")/1000000));}
             m.put("endpoints",new JSONArray().put("/api/v1/chat/completions"));
-        }else{for(String f:new String[]{"name","pricing","context_length","top_provider","endpoints"})if(raw.has(f))m.put(f,raw.get(f));}
+        }else{
+            JSONObject arch=raw.optJSONObject("architecture");
+            if(arch!=null){JSONArray out=arch.optJSONArray("output_modalities");
+                if(out!=null&&out.length()>0){boolean hasText=false;for(int i=0;i<out.length();i++)if("text".equals(out.optString(i)))hasText=true;if(!hasText)return null;}}
+            for(String f:new String[]{"name","pricing","context_length","top_provider","endpoints"})if(raw.has(f))m.put(f,raw.get(f));
+        }
         return chatModel(m)?m:null;
     }
     static boolean chatModel(JSONObject model){JSONArray a=model.optJSONArray("endpoints");List<String> paths=null;if(a!=null){paths=new ArrayList<>();for(int i=0;i<a.length();i++)paths.add(a.optString(i));}return RouterProtocol.chatModel(model.optString("id"),paths);}
