@@ -8,10 +8,16 @@ public class HistoryRecoveryTest {
     public static void main(String[] args)throws Exception{
         Path dir=Files.createTempDirectory("trepart-history-test");
         try{
-            for(String bad:new String[]{"broken åäö", "[]", "{\"id\":{}}"}){
-                try{HistoryRecovery.parse(bad);throw new AssertionError("Invalid history accepted");}catch(org.json.JSONException expected){}
+            for(String bad:new String[]{
+                "broken åäö", "[]", "{\"id\":{}}",
+                "{\"id\":{\"people\":[\"not-obj\"],\"messages\":[]}}",
+                "{\"id\":{\"people\":[{\"provider\":\"bogus\"}],\"messages\":[]}}",
+                "{\"id\":{\"people\":[],\"messages\":[{\"attachments\":[{\"name\":\"a.md\"}]}]}}"
+            }){
+                try{HistoryRecovery.parse(bad);throw new AssertionError("Invalid history accepted: "+bad);}catch(org.json.JSONException expected){}
             }
-            HistoryRecovery.parse("{}");HistoryRecovery.parse("{\"id\":{\"people\":[],\"messages\":[]}}");
+            HistoryRecovery.parse("{}");
+            HistoryRecovery.parse("{\"id\":{\"people\":[{\"provider\":\"venice\"}],\"messages\":[{\"attachments\":[{\"name\":\"a.md\",\"content\":\"ok\"}]}]}}");
             String backup="Original broken data åäö 日本語";AtomicBoolean reset=new AtomicBoolean(false);
             File saved=HistoryRecovery.recover(dir.toFile(),backup,()->{
                 try(var files=Files.list(dir)){

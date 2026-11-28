@@ -6,10 +6,14 @@ sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 a=${ANDROID_JAR:-}
 t=${BUILD_TOOLS_DIR:-}
 
-if [[ -z "$a" && -d "$sdk/platforms" ]]; then
+if [[ -z "$a" && -f "$sdk/platforms/android-35/android.jar" ]]; then
+ a="$sdk/platforms/android-35/android.jar"
+elif [[ -z "$a" && -d "$sdk/platforms" ]]; then
  a=$(find "$sdk/platforms" -maxdepth 2 -name android.jar | sort -V | tail -n 1 || true)
 fi
-if [[ -z "$t" && -d "$sdk/build-tools" ]]; then
+if [[ -z "$t" && -x "$sdk/build-tools/35.0.0/aapt2" ]]; then
+ t="$sdk/build-tools/35.0.0"
+elif [[ -z "$t" && -d "$sdk/build-tools" ]]; then
  t=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1 || true)
 fi
 if [[ -z "$a" || ! -f "$a" || -z "$t" || ! -x "$t/aapt2" ]]; then

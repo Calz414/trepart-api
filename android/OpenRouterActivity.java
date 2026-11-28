@@ -30,7 +30,7 @@ public class OpenRouterActivity extends Activity {
     final ProviderApi api=new ProviderApi();
     String sid="", target="";
     volatile boolean cancelled=false, dead=false;
-    boolean busy=false, storageCorrupt=false;
+    boolean busy=false, storageCorrupt=false, pendingRecreate=false;
     LinearLayout root,feed,attachmentChips; ScrollView scroll;
     JSONArray pendingFiles=new JSONArray();
     Intent queuedShare; boolean shareDialogOpen=false;
@@ -99,7 +99,7 @@ public class OpenRouterActivity extends Activity {
         restoreDraft();
         render();renderPendingFiles();
         if(!loadErrors.isEmpty())alert("Kontrollera inställningarna",String.join("\n\n",loadErrors));
-        if(isShare(getIntent())&&(state==null||!state.getBoolean("shareHandled")))queuedShare=new Intent(getIntent());
+        if(isShare(getIntent())&&(getIntent().getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)==0&&(state==null||!state.getBoolean("shareHandled")))queuedShare=new Intent(getIntent());
         boolean hasKey=!key(ChatProvider.OPENROUTER).isEmpty()||!key(ChatProvider.VENICE).isEmpty();
         if(hasKey&&!prefs.getBoolean("onboardingDone",false))prefs.edit().putBoolean("onboardingDone",true).apply();
         if(!prefs.getBoolean("onboardingDone",false))post(this::welcome);
@@ -119,7 +119,8 @@ public class OpenRouterActivity extends Activity {
             .setNegativeButton("Avbryt",null).setPositiveButton("Säkerhetskopiera och börja om",(d,n)->{
                 recover.setEnabled(false);
                 try{
-                    JSONObject backup=obj();put(backup,"sessions",prefs.getString("sessions","{}"));put(backup,"sid",prefs.getString("sid",""));put(backup,"drafts",prefs.getString("drafts","{}"));
+                    Map<String,?> all=prefs.getAll();
+                    JSONObject backup=obj();put(backup,"sessions",all.containsKey("sessions")?String.valueOf(all.get("sessions")):"{}");put(backup,"sid",all.containsKey("sid")?String.valueOf(all.get("sid")):"");put(backup,"drafts",all.containsKey("drafts")?String.valueOf(all.get("drafts")):"{}");
                     HistoryRecovery.recover(new File(getFilesDir(),"history-recovery"),backup.toString(),
                         ()->prefs.edit().putString("sessions","{}").putString("sid","").remove("drafts").commit());
                     recreate();
@@ -128,7 +129,8 @@ public class OpenRouterActivity extends Activity {
         Button close=button("Stäng utan ändringar");close.setOnClickListener(v->finish());screen.addView(close);
     }
     void save(){if(storageCorrupt)return;prefs.edit().putString("sessions",store.toString()).putString("sid",sid).apply();}
-    void setBusy(boolean value){busy=value;for(Button b:controls)b.setEnabled(!value);input.setEnabled(!value);send.setText(value?"Stopp":target.isEmpty()?"Fråga alla":"Fråga AI");send.setEnabled(true);renderPendingFiles();if(!value)post(this::showIncomingShare);}
+    void setBusy(boolean value){busy=value;for(Button b:controls)b.setEnabled(!value);input.setEnabled(!value);send.setText(value?"Stopp":target.isEmpty()?"Fråga alla":"Fråga AI");send.setEnabled(true);renderPendingFiles();if(!value){if(pendingRecreate){pendingRecreate=false;saveDraft();recreate();return;}post(this::showIncomingShare);}}
+    @Override public void onConfigurationChanged(android.content.res.Configuration newConfig){super.onConfigurationChanged(newConfig);if(prefs!=null&&prefs.getString("appearance","dark").equals("system")){boolean nextDark=(newConfig.uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;if(nextDark!=dark){if(busy)pendingRecreate=true;else if(!storageCorrupt){saveDraft();recreate();}}}}
     String targetLabel(){if(target.isEmpty())return "Alla i turordning ▾";JSONArray p=people();for(int i=0;i<p.length();i++){JSONObject person=p.optJSONObject(i);if(target.equals(person.optString("id")))return "Bara "+person.optString("name")+" ▾";}return "En deltagare ▾";}
     void render(){
         if(!busy)send.setText(target.isEmpty()?"Fråga alla":"Fråga AI");
@@ -164,6 +166,7 @@ public class OpenRouterActivity extends Activity {
             }).setNegativeButton("Avbryt",null).show();
     }
     JSONObject newPerson(int n){JSONObject p=obj();put(p,"id",UUID.randomUUID().toString());put(p,"name","AI "+(n+1));put(p,"model","");put(p,"role","");return p;}
+    JSONObject nextUniquePerson(JSONArray existing){int k=1;while(true){String candidate="AI "+k;boolean used=false;for(int i=0;i<existing.length();i++)if(existing.optJSONObject(i).optString("name").equalsIgnoreCase(candidate)){used=true;break;}if(!used)return newPerson(k-1);k++;}}
     void history(){ArrayList<String> ids=new ArrayList<>();store.keys().forEachRemaining(ids::add);ids.sort((a,b)->Long.compare(store.optJSONObject(b).optLong("created"),store.optJSONObject(a).optLong("created")));
         String[] names=new String[ids.size()];for(int i=0;i<ids.size();i++)names[i]=store.optJSONObject(ids.get(i)).optString("title");
         new AlertDialog.Builder(this).setTitle("Samtal på telefonen").setItems(names,(d,n)->{saveDraft();sid=ids.get(n);target="";restoreDraft();renderPendingFiles();save();render();status.setText("Samtalet är öppnat.");}).setPositiveButton("Nytt samtal",(d,n)->newChat()).setNegativeButton("Stäng",null).show();}
@@ -174,11 +177,11 @@ public class OpenRouterActivity extends Activity {
             edit.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);row.addView(edit,new LinearLayout.LayoutParams(0,-2,1));edit.setOnClickListener(v->{dialog.dismiss();editPerson(index);});
             Button up=button("↑");up.setEnabled(i>0);row.addView(up,new LinearLayout.LayoutParams(dp(48),-1));up.setOnClickListener(v->{JSONObject prev=p.optJSONObject(index-1);try{p.put(index-1,p.get(index));p.put(index,prev);}catch(Exception e){throw new IllegalStateException(e);}save();dialog.dismiss();participants();});list.addView(row);
         }
-        Button add=button("＋ Lägg till AI");add.setEnabled(p.length()<8);list.addView(add);add.setOnClickListener(v->{p.put(newPerson(p.length()));save();render();dialog.dismiss();editPerson(p.length()-1);});
+        Button add=button("＋ Lägg till AI");add.setEnabled(p.length()<8);list.addView(add);add.setOnClickListener(v->{p.put(nextUniquePerson(p));save();render();dialog.dismiss();editPerson(p.length()-1);});
         list.addView(text("Ordningen ovan används för Alla. Tryck ↑ för att flytta en deltagare. Varje deltagare får ett eget modellanrop.",13,MUTED));
         ScrollView wrap=new ScrollView(this);wrap.addView(list);dialog.setView(wrap);dialog.show();}
     interface ModelSelected {void accept(String id);}
-    void editPerson(int index){JSONObject p=people().optJSONObject(index);LinearLayout f=form();EditText name=field("Namn",p.optString("name"));name.setSingleLine();name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});f.addView(name);
+    void editPerson(int index){final JSONArray targetPeople=people();if(index<0||index>=targetPeople.length())return;JSONObject p=targetPeople.optJSONObject(index);LinearLayout f=form();EditText name=field("Namn",p.optString("name"));name.setSingleLine();name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});f.addView(name);
         final ChatProvider[] selectedProvider={provider(p)};
         final String[] model={p.optString("model")};Button providerButton=button(selectedProvider[0].name+" ▾");explained(f,providerButton,"Välj tjänsten som fakturerar och skickar frågan vidare till modellen.");
         Button select=button(modelLabel(selectedProvider[0],model[0])+" ▾");explained(f,select,"Välj vilken modell den här deltagaren använder. Olika deltagare kan ha olika modeller.");
@@ -191,10 +194,10 @@ public class OpenRouterActivity extends Activity {
         String[] prompts={"","Led diskussionen: rama in frågan och föreslå vad nästa deltagare bör granska. Håll dig kort.","Granska antaganden, risker och svaga argument. Föreslå förbättringar.","Föreslå kreativa alternativ och konkreta idéer.","Granska påståenden och skilj belägg från antaganden. Var tydlig när du inte kan verifiera något.","Sammanfatta samsyn, motsättningar och nästa steg kortfattat."};
         presets.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Roll").setItems(roles,(d,n)->role.setText(prompts[n])).show());explained(f,role,"Rollen styr hur deltagaren tar sig an frågan, till exempel som kritiker eller faktagranskare. Den ersätter inte modellens egna begränsningar.");
         ScrollView wrap=new ScrollView(this);wrap.addView(f);AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle("Deltagare "+(index+1)).setMessage("Välj namn, tjänst, modell och hur deltagaren ska bidra.").setView(wrap).setPositiveButton("Spara",null).setNegativeButton("Avbryt",null);
-        if(people().length()>1)b.setNeutralButton("Ta bort",(d,n)->{people().remove(index);target="";save();render();participants();});
+        if(targetPeople.length()>1)b.setNeutralButton("Ta bort",(d,n)->{targetPeople.remove(index);target="";save();render();participants();});
         AlertDialog dialog=b.create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{String value=name.getText().toString().trim();
             if(value.isEmpty()||value.equalsIgnoreCase("Du")){name.setError("Välj ett namn som inte är Du.");return;}
-            for(int i=0;i<people().length();i++)if(i!=index&&people().optJSONObject(i).optString("name").equalsIgnoreCase(value)){name.setError("Namnet används redan.");return;}
+            for(int i=0;i<targetPeople.length();i++)if(i!=index&&targetPeople.optJSONObject(i).optString("name").equalsIgnoreCase(value)){name.setError("Namnet används redan.");return;}
             if(model[0].isEmpty()){alert("Välj modell","Välj en modell för deltagaren.");return;}
             put(p,"name",value);put(p,"provider",selectedProvider[0].id);put(p,"model",model[0]);put(p,"role",role.getText().toString().trim());save();render();dialog.dismiss();participants();}));dialog.show();}
     boolean chatModel(JSONObject model){return ChatProvider.chatModel(model);}
@@ -235,7 +238,7 @@ public class OpenRouterActivity extends Activity {
         dialog.setOnDismissListener(d->{onboardingOpen=false;post(this::showIncomingShare);});
         dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{
             ArrayList<ChatProvider> selected=new ArrayList<>();Map<String,String> entered=new HashMap<>();
-            for(ChatProvider provider:ChatProvider.ALL){String value=fields.get(provider.id).getText().toString().trim();if(!value.isEmpty()&&value.matches(".*\\s+.*")){fields.get(provider.id).setError("Nyckeln får inte innehålla mellanslag.");return;}if(!value.isEmpty())entered.put(provider.id,value);if(!value.isEmpty()||!key(provider).isEmpty())selected.add(provider);}
+            for(ChatProvider provider:ChatProvider.ALL){String value=fields.get(provider.id).getText().toString().trim();if(!value.isEmpty()&&!value.matches("[\\x21-\\x7E]+")){fields.get(provider.id).setError("Nyckeln får bara innehålla vanliga ASCII-tecken utan mellanslag.");return;}if(!value.isEmpty())entered.put(provider.id,value);if(!value.isEmpty()||!key(provider).isEmpty())selected.add(provider);}
             if(selected.isEmpty()){fields.get("openrouter").setError("Lägg till minst en nyckel, eller välj Senare.");return;}
             try{for(ChatProvider provider:selected){String value=entered.get(provider.id);if(value!=null){RouterKeyStore.save(providerPrefs(provider),value);keys.put(provider.id,value);catalogs.remove(provider.id);providerPrefs(provider).edit().remove("models").apply();}}
                 prefs.edit().putBoolean("onboardingDone",true).apply();setBusy(true);cancelled=false;dialog.dismiss();refreshSetup(selected);
@@ -265,7 +268,7 @@ public class OpenRouterActivity extends Activity {
             try{RouterKeyStore.save(storage,"");keys.remove(provider.id);catalogs.remove(provider.id);storage.edit().remove("models").apply();status.setText(provider.name+": nyckeln är borttagen.");}catch(Exception e){alert("Kunde inte spara",safeError(e));}
         }).setNegativeButton("Avbryt",null).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{String value=keyField.getText().toString().trim();if(value.isEmpty()||value.matches(".*\\s+.*")){keyField.setError("Ange en API-nyckel utan mellanslag.");return;}
+        dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{String value=keyField.getText().toString().trim();if(value.isEmpty()||!value.matches("[\\x21-\\x7E]+")){keyField.setError("Ange en API-nyckel med vanliga ASCII-tecken utan mellanslag.");return;}
             try{RouterKeyStore.save(storage,value);keys.put(provider.id,value);catalogs.remove(provider.id);storage.edit().remove("models").apply();dialog.dismiss();fetchModels(provider);}catch(Exception e){alert("Kunde inte spara",safeError(e));}}));dialog.show();}
     void limits(){LinearLayout f=form();f.addView(text("Tokenbudget per AI-svar. Både modellens resonemang och det synliga svaret räknas in. En högre budget kan ge längre svar och högre kostnad.",14,MUTED));
         EditText reply=field("600",String.valueOf(replyLimit));reply.setInputType(2);explained(f,reply,"Gränsen gäller varje AI-svar. Resonemang kan använda en del av budgeten innan modellen skriver sitt synliga svar. Mer tokens kan öka kostnaden.");f.addView(text("Historik per anrop: högst 40 senaste meddelanden och nedanstående antal tecken. Äldre text utelämnas, men sparas i chatten. Bifogade filer skickas alltid i sin helhet utöver denna gräns (högst 60 000 tecken).",14,MUTED));
@@ -348,7 +351,7 @@ public class OpenRouterActivity extends Activity {
             if(withMessage){JSONObject m=obj();put(m,"sender","user");put(m,"name","Du");put(m,"content",draft);if(pendingFiles.length()>0)put(m,"attachments",new JSONArray(pendingFiles.toString()));transcript.put(m);}
             TextAttachments.validate(transcript,new JSONArray());
             RouterConversation.context(entries(transcript),40,contextLimit);
-            if(withMessage){put(session(),"messages",new JSONArray(transcript.toString()));if(messages().length()==1)put(session(),"title",draft.substring(0,Math.min(50,draft.length())));save();input.setText("");pendingFiles=new JSONArray();renderPendingFiles();saveDraft();render();}
+            if(withMessage){put(session(),"messages",new JSONArray(transcript.toString()));if(messages().length()==1){int end=draft.codePointCount(0,draft.length())>50?draft.offsetByCodePoints(0,50):draft.length();put(session(),"title",draft.substring(0,end));}save();input.setText("");pendingFiles=new JSONArray();renderPendingFiles();saveDraft();render();}
             if(transcript.length()==0){alert("Börja samtalet","Skriv en fråga först.");return;}
             final String selectedSid=sid,rosterText=roster.toString();final Map<String,String> credentials=new HashMap<>(keys);final int outputBudget=replyLimit,historyBudget=contextLimit;
             setBusy(true);cancelled=false;status.setText("Startar omgången · "+order.size()+" svar…");
@@ -361,7 +364,7 @@ public class OpenRouterActivity extends Activity {
                     JSONArray prompt=new JSONArray();JSONObject sys=obj();put(sys,"role","system");put(sys,"content",RouterConversation.system(name,p.optString("role"),rosterText));prompt.put(sys);
                     JSONObject user=obj();put(user,"role","user");put(user,"content",TextAttachments.prompt(transcript,context.text,name));prompt.put(user);
                     ChatProvider service=provider(p);JSONObject body=service.completion(model,prompt,outputBudget);
-                    JSONObject response=api.request(service,"/chat/completions",body,credentials.getOrDefault(service.id,""),()->cancelled);if(cancelled)break;
+                    JSONObject response=api.request(service,"/chat/completions",body,credentials.getOrDefault(service.id,""),()->cancelled);
                     JSONArray choices=response.optJSONArray("choices");JSONObject choice=choices==null?null:choices.optJSONObject(0);
                     JSONObject message=choice==null?null:choice.optJSONObject("message");String answer=RouterProtocol.answer(message==null?null:message.opt("content"));
                     if(answer.trim().isEmpty())throw new IOException(name+(choice!=null&&choice.optString("finish_reason").equals("length")?
@@ -369,7 +372,8 @@ public class OpenRouterActivity extends Activity {
                         " gav inget textsvar. Prova en annan modell eller högre svarslängd.")+" Anropet kan ändå ha debiterats.");
                     JSONObject m=obj();put(m,"sender",p.optString("id"));put(m,"provider",service.id);put(m,"name",name);put(m,"model",response.optString("model",model));put(m,"content",answer);put(m,"finish_reason",choice.optString("finish_reason"));
                     if(response.optJSONObject("usage")!=null)put(m,"usage",response.optJSONObject("usage"));transcript.put(m);completed++;
-                    final JSONArray snapshot=new JSONArray(transcript.toString());post(()->{JSONObject s=store.optJSONObject(selectedSid);if(s!=null){put(s,"messages",snapshot);save();render();}});
+                    final JSONArray snapshot=new JSONArray(transcript.toString());main.post(()->{JSONObject s=store.optJSONObject(selectedSid);if(s!=null){put(s,"messages",snapshot);save();if(!dead)render();}});
+                    if(cancelled)break;
                 }
                 final int done=completed;post(()->{setBusy(false);status.setText(cancelled?"Stoppad · "+done+" svar sparade. Påbörjat anrop kan debiteras.":"Din tur · "+done+" svar klara. Fortsätt startar en ny omgång.");});
                 }catch(Exception e){post(()->{setBusy(false);status.setText(cancelled?"Stoppad. Klara svar är sparade.":"Omgången stannade. Klara svar är sparade.");if(!cancelled)alert("Svaret kunde inte slutföras",safeError(e)+"\n\nVälj en deltagare och tryck Fortsätt för att försöka igen. Inga automatiska återförsök görs.");});}
