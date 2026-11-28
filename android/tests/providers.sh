@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+mkdir -p out/test-deps out/provider-tests
+json_jar=${JSON_JAR:-out/test-deps/json-20240303.jar}
+if [[ ! -f "$json_jar" ]]; then
+ curl -fsSL --max-time 20 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$json_jar"
+fi
+javac --release 11 -cp "$json_jar" -d out/provider-tests RouterProtocol.java RouterConversation.java ChatProvider.java ProviderApi.java TextAttachments.java tests/ProviderApiTest.java tests/TextAttachmentsTest.java
+java -cp "out/provider-tests:$json_jar" se.calz.trepart.ProviderApiTest
+java -cp "out/provider-tests:$json_jar" se.calz.trepart.TextAttachmentsTest

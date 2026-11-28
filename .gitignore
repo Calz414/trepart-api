@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+out/
+*.apk
+*.aab
+*.p12
+*.jks
+*.keystore
+local.properties
+.DS_Store

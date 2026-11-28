@@ -1,0 +1,44 @@
+<resources>
+    <style name="TrepartDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF982F</item>
+        <item name="android:windowBackground">#101010</item>
+        <item name="android:colorBackground">#101010</item>
+        <item name="android:textColorPrimary">#F6F2ED</item>
+        <item name="android:textColorSecondary">#B4ADA5</item>
+        <item name="android:alertDialogTheme">@style/TrepartDialogDark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="TrepartLight" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#A94D00</item>
+        <item name="android:windowBackground">#FAF7F2</item>
+        <item name="android:colorBackground">#FAF7F2</item>
+        <item name="android:textColorPrimary">#221E1A</item>
+        <item name="android:textColorSecondary">#71655B</item>
+        <item name="android:alertDialogTheme">@style/TrepartDialogLight</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="TrepartDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF982F</item>
+        <item name="android:colorBackground">#202020</item>
+        <item name="android:windowBackground">@drawable/dialog_dark</item>
+        <item name="android:textColorPrimary">#F6F2ED</item>
+        <item name="android:textColorSecondary">#B4ADA5</item>
+        <item name="android:windowMinWidthMajor">88%</item>
+        <item name="android:windowMinWidthMinor">94%</item>
+    </style>
+    <style name="TrepartDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#A94D00</item>
+        <item name="android:colorBackground">#FFFCF7</item>
+        <item name="android:windowBackground">@drawable/dialog_light</item>
+        <item name="android:textColorPrimary">#221E1A</item>
+        <item name="android:textColorSecondary">#71655B</item>
+        <item name="android:windowMinWidthMajor">88%</item>
+        <item name="android:windowMinWidthMinor">94%</item>
+    </style>
+</resources>

@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="se.calz.trepart" android:versionCode="9" android:versionName="0.8">
+<uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<application android:label="Trepart API" android:theme="@style/TrepartDark" android:usesCleartextTraffic="false" android:allowBackup="false" android:supportsRtl="true">
+<activity android:name=".OpenRouterActivity" android:launchMode="singleTask" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<intent-filter>
+<action android:name="android.intent.action.SEND"/><action android:name="android.intent.action.SEND_MULTIPLE"/>
+<category android:name="android.intent.category.DEFAULT"/>
+<data android:mimeType="text/*"/><data android:mimeType="application/octet-stream"/><data android:mimeType="application/markdown"/>
+</intent-filter>
+</activity></application></manifest>
