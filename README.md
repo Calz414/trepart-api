@@ -30,3 +30,7 @@ cd android
 Provider tests use simulated responses and make no paid AI calls. The test script downloads the org.json library from Maven Central if needed.
 
 See the [Android documentation (in Swedish)](android/README.md) for detailed features, limitations, and verification history.
+
+## History recovery
+
+Unreadable saved history pauses chat instead of allowing unsaved conversations. The app offers an explicit backup-and-start-fresh action. See [the failure explanation, recovery guarantees and tests](docs/history-recovery.md).

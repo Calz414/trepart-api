@@ -68,8 +68,9 @@ public class OpenRouterActivity extends Activity {
         prefs=getSharedPreferences("openrouter",0);configureTheme();super.onCreate(state);if(state!=null)target=state.getString("target","");
         replyLimit=prefs.getInt("replyLimit",600);contextLimit=prefs.getInt("contextLimit",16000);
         ArrayList<String> loadErrors=new ArrayList<>();
-        try {store=new JSONObject(prefs.getString("sessions","{}"));sid=prefs.getString("sid","");}
+        try {store=HistoryRecovery.parse(prefs.getString("sessions","{}"));sid=prefs.getString("sid","");}
         catch(Exception e){storageCorrupt=true;loadErrors.add("Den lokala historiken kunde inte läsas. Den sparade datan har inte skrivits över.");}
+        if(storageCorrupt){showHistoryRecovery();return;}
         for(ChatProvider provider:ChatProvider.ALL){
             try{keys.put(provider.id,RouterKeyStore.read(providerPrefs(provider)));}catch(Exception e){loadErrors.add("Nyckeln för "+provider.name+" kunde inte låsas upp. Ange den igen under ⋯.");}
             JSONArray models=new JSONArray();try{JSONArray cached=new JSONArray(providerPrefs(provider).getString("models","[]"));for(int i=0;i<cached.length();i++){JSONObject m=cached.getJSONObject(i);if(chatModel(m))models.put(m);}}catch(Exception ignored){}
@@ -107,6 +108,25 @@ public class OpenRouterActivity extends Activity {
         else if(!key(ChatProvider.OPENROUTER).isEmpty()&&catalog(ChatProvider.OPENROUTER).length()==0)fetchModels(ChatProvider.OPENROUTER);
         else if(!key(ChatProvider.VENICE).isEmpty()&&catalog(ChatProvider.VENICE).length()==0)fetchModels(ChatProvider.VENICE);
     }
+    void showHistoryRecovery(){
+        LinearLayout screen=form();screen.setBackgroundColor(BG);ScrollView recoveryScroll=new ScrollView(this);recoveryScroll.setBackgroundColor(BG);recoveryScroll.addView(screen);setContentView(recoveryScroll);
+        screen.addView(text("Historiken behöver återställas",24,INK));
+        screen.addView(text("Din sparade historik kunde inte läsas. Chatt är pausad så att inga nya svar går förlorade. Den gamla historiken har inte ändrats.",16,INK));
+        screen.addView(text("Du kan börja med en tom historik efter att appen har sparat en separat kopia av den gamla historiken och dina utkast på telefonen. Kopian återställer inte samtalen automatiskt. API-nycklarna behålls.",15,MUTED));
+        Button recover=button("Säkerhetskopiera och börja om");screen.addView(recover);
+        recover.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Börja med tom historik?")
+            .setMessage("Gamla samtal och utkast arkiveras i appens privata lagring innan en tom historik sparas. Avinstallera inte appen om du vill behålla kopian.")
+            .setNegativeButton("Avbryt",null).setPositiveButton("Säkerhetskopiera och börja om",(d,n)->{
+                recover.setEnabled(false);
+                try{
+                    JSONObject backup=obj();put(backup,"sessions",prefs.getString("sessions","{}"));put(backup,"sid",prefs.getString("sid",""));put(backup,"drafts",prefs.getString("drafts","{}"));
+                    HistoryRecovery.recover(new File(getFilesDir(),"history-recovery"),backup.toString(),
+                        ()->prefs.edit().putString("sessions","{}").putString("sid","").remove("drafts").commit());
+                    recreate();
+                }catch(Exception e){recover.setEnabled(true);alert("Återställningen stoppades",e.getMessage()==null?"Historiken är fortfarande låst. Försök igen.":e.getMessage());}
+            }).show());
+        Button close=button("Stäng utan ändringar");close.setOnClickListener(v->finish());screen.addView(close);
+    }
     void save(){if(storageCorrupt)return;prefs.edit().putString("sessions",store.toString()).putString("sid",sid).apply();}
     void setBusy(boolean value){busy=value;for(Button b:controls)b.setEnabled(!value);input.setEnabled(!value);send.setText(value?"Stopp":target.isEmpty()?"Fråga alla":"Fråga AI");send.setEnabled(true);renderPendingFiles();if(!value)post(this::showIncomingShare);}
     String targetLabel(){if(target.isEmpty())return "Alla i turordning ▾";JSONArray p=people();for(int i=0;i<p.length();i++){JSONObject person=p.optJSONObject(i);if(target.equals(person.optString("id")))return "Bara "+person.optString("name")+" ▾";}return "En deltagare ▾";}
@@ -133,6 +153,7 @@ public class OpenRouterActivity extends Activity {
         scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
     }
     void newChat(){
+        if(storageCorrupt)return;
         final boolean first=session()==null;
         String[] counts=new String[8];for(int i=0;i<8;i++)counts[i]=(i+1)+" AI-deltagare";
         final int[] count={4};new AlertDialog.Builder(this).setTitle("Du + hur många AI?").setMessage("Varje deltagare gör ett eget modellanrop när du frågar alla.")
@@ -292,7 +313,7 @@ public class OpenRouterActivity extends Activity {
     }
     boolean isShare(Intent intent){return intent!=null&&(Intent.ACTION_SEND.equals(intent.getAction())||Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction()));}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(isShare(intent)){queuedShare=new Intent(intent);showIncomingShare();}}
-    void showIncomingShare(){if(busy||onboardingOpen||queuedShare==null||shareDialogOpen)return;final Intent share=queuedShare;queuedShare=null;shareDialogOpen=true;
+    void showIncomingShare(){if(storageCorrupt||busy||onboardingOpen||queuedShare==null||shareDialogOpen)return;final Intent share=queuedShare;queuedShare=null;shareDialogOpen=true;
         String[] choices=session()==null?new String[]{"Nytt samtal"}:new String[]{"Aktuellt samtal","Nytt samtal"};
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Lägg till delat material").setItems(choices,(d,n)->{try{
             if(session()==null||n==1){saveDraft();JSONObject s=obj();JSONArray participants=new JSONArray();JSONArray previous=people();
@@ -308,6 +329,7 @@ public class OpenRouterActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putBoolean("shareHandled",queuedShare==null&&!shareDialogOpen);state.putString("target",target);saveDraft();}
     @Override protected void onPause(){saveDraft();super.onPause();}
     void runTurn(boolean withMessage){
+        if(storageCorrupt)return;
         if(busy)return;if(session()==null){newChat();return;}
         String draft=input.getText().toString().trim();if(withMessage&&draft.isEmpty()&&pendingFiles.length()==0)return;
         if(withMessage&&draft.isEmpty())draft="Analysera de bifogade filerna utifrån din roll.";
