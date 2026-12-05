@@ -4,6 +4,7 @@ An Android app for group conversations with multiple AI participants through Ope
 
 - 1–8 AI participants, each with their own model, name, and role.
 - Shared conversation history and a configurable response order.
+- Panel mode: independent answers, anonymous shuffled inputs to a chosen judge, and an expandable record of original answers.
 - Text and Markdown attachments, with imports through Android's share menu.
 - API keys stored encrypted using Android Keystore.
 - Dark and light themes.

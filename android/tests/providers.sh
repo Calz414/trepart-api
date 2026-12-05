@@ -10,8 +10,10 @@ fi
 if [[ -z "${JSON_JAR:-}" ]]; then
  echo "${json_sha256}  ${json_jar}" | sha256sum -c - >/dev/null
 fi
-javac --release 11 -cp "$json_jar" -d out/provider-tests RouterProtocol.java RouterConversation.java ChatProvider.java ProviderApi.java TextAttachments.java HistoryRecovery.java tests/HistoryRecoveryTest.java tests/ProviderApiTest.java tests/TextAttachmentsTest.java
+javac --release 11 -cp "$json_jar" -d out/provider-tests RouterProtocol.java RouterConversation.java PanelProtocol.java ChatProvider.java ProviderApi.java TextAttachments.java HistoryRecovery.java tests/PanelProtocolTest.java tests/HistoryRecoveryTest.java tests/ProviderApiTest.java tests/TextAttachmentsTest.java
 java -cp "out/provider-tests:$json_jar" se.calz.trepart.ProviderApiTest
 java -cp "out/provider-tests:$json_jar" se.calz.trepart.TextAttachmentsTest
 
 java -cp "out/provider-tests:$json_jar" se.calz.trepart.HistoryRecoveryTest
+
+java -cp "out/provider-tests:$json_jar" se.calz.trepart.PanelProtocolTest

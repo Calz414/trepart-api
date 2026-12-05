@@ -76,3 +76,19 @@ Standardutseendet är **mörkt, svart och orange**. **⋯ → Utseende** erbjude
 Verifiering: de 91 befintliga kärn-/API-/filkontrollerna passerar. Mörkt tema, dokumentkort och bevarat dokumentutkast har granskats visuellt på Pixel 10 Pro. Första start med två nyckelfält verifierades i en separat tillfällig installation utan att ändra användarens nycklar eller data. Testappen togs bort efter kontrollen. Inga AI-anrop skickades av testet. Ljust läge och systemläge är byggda men ännu inte visuellt kontrollerade på enheten.
 
 Den slutliga APK:n med korrigerad padding och minhöjd i skrivfältet installerades efter att användarens pågående omgång avslutats; appen öppnades igen.
+
+## Panel (0.9)
+
+Öppna svarsläget **Alla i turordning → Panel · oberoende svar + domare**. Välj minst två av samtalets deltagare och välj därefter domarens leverantör och modell. Lägg till eller ändra modeller under **Deltagare**. **Panelval** ändrar panel och domare. Välj ett chattläge i samma svarslägesmeny för att återgå till vanlig chatt. Panelvalet sparas per samtal.
+
+**Fråga panel** skickar den nya frågan och bara dess nya bilagor till de valda modellerna. Äldre chatt, tidigare panelrundor, deltagarnamn och personliga roller ingår inte. Panelmodellerna får identiska formatinstruktioner och ser inte varandras svar. Anropen utförs i följd, men svaren är oberoende. Domaren får samma fråga och bilagor samt fullständiga svar märkta Svar A, Svar B osv. i slumpad ordning. Modell-/leverantörsmetadata följer inte med. Svarens egen text bevaras; modellerna instrueras att inte presentera sig. Stil eller självidentifikation i text kan fortfarande röja avsändaren, så anonymiseringen garanterar inte opartiskhet.
+
+Domaren ska väga fakta och resonemang, markera oenighet och osäkerhet och får underkänna alla förslag. Originalsvaren sparas efter varje anrop och visas som utfällbara kort. Domarens slutsvar visas öppet. En runda gör ett anrop per vald deltagare plus ett domaranrop med samma inställda outputbudget per svar. Hela panelunderlaget har en gräns på 250 000 tecken inklusive instruktioner; inget klipps. Modellens egen kontextgräns kan nås tidigare. Stopp eller fel avbryter återstående anrop, och ingen dom görs på en ofullständig panel. En ny fråga startar en ny omgång med nya anrop; automatisk återupptagning ingår inte.
+
+Verifierat 5 december 2026: befintliga kärn-, leverantörs-, dokument- och historiktester passerar tillsammans med 19 nya panelkontroller (isolerade identiska prompter, kompletta bilagor/svar, anonym märkning, slumpning, storleksgränser och routing till båda tjänsterna). APK 0.9 byggd, signaturverifierad och installerad på ansluten Pixel. Telefonen var låst vid UI-kontrollen. Visuell UI-kontroll och riktiga betalda panelanrop är inte verifierade.
+
+### Rättning 0.9.1: sändknappen efter en skickad fråga
+
+Ett tomt skrivfält gjorde tidigare att Fråga panel återvände utan återkoppling, även när en tidigare fråga syntes i historiken. Nu visas en förklaring med möjlighet att återanvända senaste frågan. Sparade användarmeddelanden har också knappen Återanvänd fråga, som kopierar fråga och eventuella bilagor till utkastet utan att skicka automatiskt.
+
+Verifierat på telefon 5 december 2026: samma tomma klick reproducerades före ändringen (ingen dialog eller annan återkoppling), och gav efter ändringen förklaringsdialog med återanvändningsknapp. Alla automatiska tester passerade. Under verifieringen slutfördes även en riktig panelomgång via OpenRouter med fyra originalsvar och ett slutsvar från vald domarmodell. Det tidigare rapporterade anslutningsfelet kunde inte återskapas i denna omgång. Version 0.9.1 installerad; historik och kontoinställningar bevarade.
